@@ -248,7 +248,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // ID Verification process simulator
+  // DigiLocker Verification process simulator
   const startIdVerification = () => {
     setIdVerifyOpen(true);
     setIdVerifyStep("idle");
@@ -262,7 +262,7 @@ export const ProfilePage: React.FC = () => {
         try {
           await updateProfile({ is_id_verified: true });
           setIdVerifyStep("completed");
-          setSuccessMessage("Government ID verified successfully! Green badge unlocked.");
+          setSuccessMessage("DigiLocker verification successful! Green badge unlocked.");
         } catch (err) {
           setIdVerifyStep("idle");
           alert("Simulation error saving verify state");
@@ -1723,7 +1723,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL 4: GOVERNMENT ID VERIFICATION SIMULATOR */}
+      {/* MODAL 4: DIGILOCKER VERIFICATION SIMULATOR */}
       {idVerifyOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <Card className="bg-white border w-full max-w-md rounded-3xl p-6 shadow-2xl relative text-left">
@@ -1736,38 +1736,47 @@ export const ProfilePage: React.FC = () => {
 
             {idVerifyStep === "idle" && (
               <div>
-                <h3 className="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-blue-600" /> Government ID Verification
+                <div className="flex justify-center mb-4">
+                  <div className="bg-blue-50 p-4 rounded-full">
+                    <ShieldCheck className="h-8 w-8 text-blue-600" />
+                  </div>
+                </div>
+                <h3 className="text-xl font-black text-slate-900 mb-2 text-center">
+                  Verify with DigiLocker
                 </h3>
-                <p className="text-xs text-slate-500 mb-5">
-                  Verify your identity to unlock a blue verification badge, boosting passenger booking trust by 3x.
+                <p className="text-sm text-slate-500 mb-6 text-center">
+                  Securely fetch your driving license or Aadhaar directly from the Indian Government's DigiLocker platform.
                 </p>
 
                 <div className="space-y-4 mb-6">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Document Type</label>
-                    <select
-                      value={selectedDocType}
-                      onChange={(e) => setSelectedDocType(e.target.value)}
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Aadhaar or Mobile Number</label>
+                    <input
+                      type="text"
+                      placeholder="Enter 12 digit Aadhaar or Mobile"
                       className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                    >
-                      <option value="passport">Passport</option>
-                      <option value="drivers_license">Driver's License</option>
-                      <option value="aadhaar">Aadhaar Card / National ID</option>
-                    </select>
+                    />
                   </div>
-
-                  <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/50">
-                    <span className="block text-xs font-bold text-slate-700">Simulate Document Select</span>
-                    <span className="text-[10px] text-slate-400 block mt-1">Select mock image or PDF to scan</span>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">6-digit Security PIN</label>
+                    <input
+                      type="password"
+                      placeholder="••••••"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
                   </div>
                 </div>
 
-                <div className="flex gap-3 justify-end border-t pt-4">
-                  <Button variant="outline" size="sm" onClick={() => setIdVerifyOpen(false)}>Cancel</Button>
-                  <Button onClick={handleSimulateIdUpload} className="bg-blue-600 text-white text-xs font-bold py-2 px-4 rounded-xl shadow-sm">
-                    Submit Mock Scan
+                <div className="flex flex-col gap-3 pt-2">
+                  <Button onClick={handleSimulateIdUpload} className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 rounded-xl shadow-sm">
+                    Sign In to DigiLocker
                   </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setIdVerifyOpen(false)} className="text-slate-500">
+                    Cancel
+                  </Button>
+                </div>
+                <div className="mt-4 text-center">
+                  <span className="text-[10px] text-slate-400">This is a simulated OAuth flow for RideSync.</span>
                 </div>
               </div>
             )}
@@ -1778,7 +1787,7 @@ export const ProfilePage: React.FC = () => {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
-                <span className="block font-bold text-slate-800 text-sm">Uploading document file...</span>
+                <span className="block font-bold text-slate-800 text-sm">Authenticating with DigiLocker...</span>
               </div>
             )}
 
@@ -1787,8 +1796,8 @@ export const ProfilePage: React.FC = () => {
                 <svg className="h-10 w-10 animate-pulse text-emerald-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 </svg>
-                <span className="block font-bold text-slate-800 text-sm">Simulating document scan & OCR verification...</span>
-                <p className="text-[10px] text-slate-400">Verifying name, ID legitimacy and matching criteria...</p>
+                <span className="block font-bold text-slate-800 text-sm">Fetching verified documents...</span>
+                <p className="text-[10px] text-slate-400">Importing Aadhaar and Driving License data securely</p>
               </div>
             )}
 
@@ -1798,12 +1807,12 @@ export const ProfilePage: React.FC = () => {
                   <Check className="h-8 w-8" />
                 </div>
                 <div>
-                  <h4 className="font-black text-slate-900 text-base">Verification Complete!</h4>
+                  <h4 className="font-black text-slate-900 text-base">DigiLocker Linked!</h4>
                   <p className="text-xs text-slate-500 mt-1">
-                    Your Government ID is verified. You now have a verified badge overlaying your avatar.
+                    Your Government ID was successfully imported and verified by DigiLocker.
                   </p>
                 </div>
-                <Button onClick={() => setIdVerifyOpen(false)} className="bg-blue-600 text-white text-xs font-bold py-2 px-6 rounded-xl mt-4">
+                <Button onClick={() => setIdVerifyOpen(false)} className="bg-blue-600 w-full text-white text-xs font-bold py-3 px-6 rounded-xl mt-4">
                   Continue
                 </Button>
               </div>
