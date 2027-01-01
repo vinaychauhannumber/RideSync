@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
+import { observeChanges } from "../lib/observeChanges";
 import { Ride, Booking } from "../types";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
@@ -219,7 +220,7 @@ const RideDetailsContent: React.FC = () => {
     if (!rideId) return;
     setLoading(true);
     try {
-      const { data: rideData, error: rideError } = await supabase
+      const { data: rideData, error: rideError } = await backend
         .from("rides")
         .select(`
           *,
@@ -232,7 +233,7 @@ const RideDetailsContent: React.FC = () => {
       console.log('RideDetails Fetch - Ride Data:', rideData);
       setRide(rideData as unknown as Ride);
 
-      const { data: bookingsData, error: bookingsError } = await supabase
+      const { data: bookingsData, error: bookingsError } = await backend
         .from("ride_bookings")
         .select(`
           *,
@@ -259,14 +260,12 @@ const RideDetailsContent: React.FC = () => {
     fetchRideDetails();
   }, [rideId, user]);
 
-  // Realtime subscription for booking status changes
+  // AWS data refresh for booking status changes
   useEffect(() => {
     if (!rideId || !user) return;
 
-    const bookingSub = supabase
-      .channel(`ride_booking_status_${rideId}`)
+    const bookingSub = observeChanges(`ride_booking_status_${rideId}`)
       .on(
-        'postgres_changes',
         {
           event: 'UPDATE',
           schema: 'public',
@@ -277,10 +276,10 @@ const RideDetailsContent: React.FC = () => {
           fetchRideDetails();
         }
       )
-      .subscribe();
+      .start();
 
     return () => {
-      supabase.removeChannel(bookingSub);
+      bookingSub.stop();
     };
   }, [rideId, user]);
 
@@ -290,12 +289,12 @@ const RideDetailsContent: React.FC = () => {
     
     const fetchDriverStats = async () => {
       try {
-        const { data: reviewsData } = await supabase
+        const { data: reviewsData } = await backend
           .from("reviews")
           .select("rating")
           .eq("reviewee_id", ride.driver_id);
           
-        const { count: completedCount } = await supabase
+        const { count: completedCount } = await backend
           .from("rides")
           .select("id", { count: "exact", head: true })
           .eq("driver_id", ride.driver_id)
@@ -342,7 +341,7 @@ const RideDetailsContent: React.FC = () => {
 
       const isInstant = ride.instant_booking;
 
-      const { data: bookingData, error: bookingError } = await supabase
+      const { data: bookingData, error: bookingError } = await backend
         .from("ride_bookings")
         .insert({
           ride_id: ride.id,
@@ -357,7 +356,7 @@ const RideDetailsContent: React.FC = () => {
       if (bookingError) throw bookingError;
 
       if (isInstant) {
-        await supabase
+        await backend
           .from("conversations")
           .insert({
             ride_id: ride.id,
@@ -400,7 +399,7 @@ const RideDetailsContent: React.FC = () => {
 
   const handleUpdateBookingStatus = async (bookingId: string, status: "accepted" | "rejected", passengerId: string, seats: number) => {
     try {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from("ride_bookings")
         .update({ status })
         .eq("id", bookingId);
@@ -408,7 +407,7 @@ const RideDetailsContent: React.FC = () => {
       if (updateError) throw updateError;
  
       if (status === "accepted" && ride) {
-        await supabase
+        await backend
           .from("conversations")
           .insert({
             ride_id: ride.id,

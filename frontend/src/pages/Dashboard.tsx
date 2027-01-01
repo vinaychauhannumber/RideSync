@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Ride, Booking, Profile, Payment, Transfer } from "../types";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -58,7 +58,7 @@ export const Dashboard: React.FC = () => {
     setLoading(true);
     try {
       // Fetch Driver Rides
-      const { data: ridesData } = await supabase
+      const { data: ridesData } = await backend
         .from("rides")
         .select("*")
         .eq("driver_id", user.id)
@@ -66,7 +66,7 @@ export const Dashboard: React.FC = () => {
       setDriverRides(ridesData as Ride[] || []);
 
       // Fetch Passenger Bookings
-      const { data: bookingsData } = await supabase
+      const { data: bookingsData } = await backend
         .from("ride_bookings")
         .select(`
           *,
@@ -80,7 +80,7 @@ export const Dashboard: React.FC = () => {
       setPassengerBookings(bookingsData as unknown as Booking[] || []);
 
       // Fetch Payouts / Transfers
-      const { data: transfersData } = await supabase
+      const { data: transfersData } = await backend
         .from("transfers")
         .select("*")
         .eq("driver_id", user.id)
@@ -88,7 +88,7 @@ export const Dashboard: React.FC = () => {
       setTransfersList(transfersData as Transfer[] || []);
 
       // Fetch Payments
-      const { data: paymentsData } = await supabase
+      const { data: paymentsData } = await backend
         .from("payments")
         .select(`
           *,
@@ -107,7 +107,7 @@ export const Dashboard: React.FC = () => {
       const driverRideIds = (ridesData as Ride[] || []).filter(r => r && r.id).map(r => r.id);
       let driverBookingsData: Booking[] = [];
       if (driverRideIds.length > 0) {
-        const { data: bData } = await supabase
+        const { data: bData } = await backend
           .from("ride_bookings")
           .select(`
             *,

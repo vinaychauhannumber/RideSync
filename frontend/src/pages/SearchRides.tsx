@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Ride } from "../types";
 import { Card, CardContent } from "../components/ui/Card";
 import { Avatar } from "../components/ui/Avatar";
@@ -171,7 +171,7 @@ export const SearchRides: React.FC = () => {
     setLoading(true);
     try {
       // Base query: get all scheduled rides with enough seats
-      let query = supabase
+      let query = backend
         .from("rides")
         .select(`
           *,

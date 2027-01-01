@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Ride } from "../types";
 import { useAuth } from "../context/AuthContext";
 import { Card, CardContent } from "../components/ui/Card";
@@ -92,7 +92,7 @@ export const MyRides: React.FC = () => {
     setLoading(true);
     try {
       if (roleTab === "driver") {
-        const { data, error: ridesError } = await supabase
+        const { data, error: ridesError } = await backend
           .from("rides")
           .select(`
             *,
@@ -130,7 +130,7 @@ export const MyRides: React.FC = () => {
         setStats({ published, upcoming, completed, passengers });
       } else {
         // Fetch as passenger (bookings)
-        const { data, error: bookingsError } = await supabase
+        const { data, error: bookingsError } = await backend
           .from("ride_bookings")
           .select(`
             *,
@@ -190,14 +190,14 @@ export const MyRides: React.FC = () => {
     setCancelling(true);
     try {
       if (roleTab === "driver") {
-        const { error: cancelError } = await supabase
+        const { error: cancelError } = await backend
           .from("rides")
           .update({ status: "cancelled" })
           .eq("id", selectedRideId);
 
         if (cancelError) throw cancelError;
 
-        await supabase
+        await backend
           .from("ride_bookings")
           .update({ status: "cancelled" })
           .eq("ride_id", selectedRideId)
@@ -205,7 +205,7 @@ export const MyRides: React.FC = () => {
       } else {
         // Cancel booking
         if (selectedBookingId) {
-          const { error: cancelBookingError } = await supabase
+          const { error: cancelBookingError } = await backend
             .from("ride_bookings")
             .update({ status: "cancelled" })
             .eq("id", selectedBookingId);

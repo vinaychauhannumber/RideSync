@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Profile, Ride, Booking } from "../types";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -37,7 +37,7 @@ export const AdminDashboard: React.FC = () => {
     setLoading(true);
     try {
       // 1. Fetch Users
-      const { data: usersData, error: usersErr } = await supabase
+      const { data: usersData, error: usersErr } = await backend
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: false });
@@ -46,7 +46,7 @@ export const AdminDashboard: React.FC = () => {
       setUsersList(profiles);
 
       // 2. Fetch Rides
-      const { data: ridesData, error: ridesErr } = await supabase
+      const { data: ridesData, error: ridesErr } = await backend
         .from("rides")
         .select(`
           *,
@@ -58,7 +58,7 @@ export const AdminDashboard: React.FC = () => {
       setRidesList(rides);
 
       // 3. Fetch Bookings
-      const { data: bookingsData, error: bookingsErr } = await supabase
+      const { data: bookingsData, error: bookingsErr } = await backend
         .from("ride_bookings")
         .select(`
           *,
@@ -85,10 +85,9 @@ export const AdminDashboard: React.FC = () => {
 
   const handleToggleVerification = async (userId: string, currentStatus: boolean) => {
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ is_verified: !currentStatus })
-        .eq("id", userId);
+      const { error } = await backend.rpc("set_profile_verification", {
+        profile_id: userId, verified: !currentStatus,
+      });
 
       if (error) throw error;
       

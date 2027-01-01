@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
+import { observeChanges } from "../lib/observeChanges";
 import { useAuth } from "../context/AuthContext";
 import { Notification } from "../types";
 
@@ -13,7 +14,7 @@ export const useNotifications = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("notifications")
         .select("*")
         .eq("user_id", user.id)
@@ -32,7 +33,7 @@ export const useNotifications = () => {
   const markAllAsRead = async () => {
     if (!user || notifications.length === 0) return;
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from("notifications")
         .update({ is_read: true })
         .eq("user_id", user.id)
@@ -49,7 +50,7 @@ export const useNotifications = () => {
 
   const markAsRead = async (notificationId: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from("notifications")
         .update({ is_read: true })
         .eq("id", notificationId);
@@ -73,7 +74,7 @@ export const useNotifications = () => {
     linkId?: string
   ) => {
     try {
-      const { error } = await supabase.from("notifications").insert({
+      const { error } = await backend.from("notifications").insert({
         user_id: targetUserId,
         type,
         title,
@@ -100,10 +101,8 @@ export const useNotifications = () => {
     // Subscribe to notifications table
     // Subscribe to notifications table with a unique channel name per hook instance
     const channelId = `notifications_${user.id}_${Math.random().toString(36).slice(2, 9)}`;
-    const subscription = supabase
-      .channel(channelId)
+    const subscription = observeChanges(channelId)
       .on(
-        "postgres_changes",
         {
           event: "*",
           schema: "public",
@@ -135,10 +134,10 @@ export const useNotifications = () => {
           }
         }
       )
-      .subscribe();
+      .start();
 
     return () => {
-      supabase.removeChannel(subscription);
+      subscription.stop();
     };
   }, [user]);
 

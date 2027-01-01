@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
+import { observeChanges } from "../lib/observeChanges";
 import { Avatar } from "../components/ui/Avatar";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -30,6 +31,10 @@ export const Inbox: React.FC = () => {
   // Conversations (Messages tab)
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+  const conversationsRef = useRef(conversations);
+  const activeConversationRef = useRef(activeConversation);
+  conversationsRef.current = conversations;
+  activeConversationRef.current = activeConversation;
   const [activeConvoMessages, setActiveConvoMessages] = useState<Message[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [chatInput, setChatInput] = useState("");
@@ -52,7 +57,7 @@ export const Inbox: React.FC = () => {
     setRequestsLoading(true);
     try {
       // Primary query: fetch bookings where user is passenger or driver
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("ride_bookings")
         .select(`
           *,
@@ -68,14 +73,14 @@ export const Inbox: React.FC = () => {
 
       // Fallback: also fetch bookings for rides where user is driver
       // (handles older bookings where driver_id column may be null)
-      const { data: myRides } = await supabase
+      const { data: myRides } = await backend
         .from("rides")
         .select("id")
         .eq("driver_id", user.id);
 
       if (myRides && myRides.length > 0) {
         const rideIds = myRides.map((r) => r.id);
-        const { data: rideBookings } = await supabase
+        const { data: rideBookings } = await backend
           .from("ride_bookings")
           .select(`
             *,
@@ -117,7 +122,7 @@ export const Inbox: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("conversations")
         .select(`
           *,
@@ -180,7 +185,7 @@ export const Inbox: React.FC = () => {
 
   const checkAndCreateConvoFromUrl = async (rideId: string, passengerId: string) => {
     try {
-      const { data: booking, error: bErr } = await supabase
+      const { data: booking, error: bErr } = await backend
         .from("ride_bookings")
         .select("*, ride:rides(*)")
         .eq("ride_id", rideId)
@@ -193,7 +198,7 @@ export const Inbox: React.FC = () => {
         return;
       }
 
-      const { data: newConvo, error: cErr } = await supabase
+      const { data: newConvo, error: cErr } = await backend
         .from("conversations")
         .insert({
           ride_id: rideId,
@@ -226,17 +231,17 @@ export const Inbox: React.FC = () => {
     setActionLoading(booking.id);
     try {
       // 1. Update booking status
-      await supabase.from("ride_bookings").update({ status: "accepted" }).eq("id", booking.id);
+      await backend.from("ride_bookings").update({ status: "accepted" }).eq("id", booking.id);
 
       // 2. Create conversation
-      await supabase.from("conversations").insert({
+      await backend.from("conversations").insert({
         ride_id: booking.ride_id,
         driver_id: booking.ride?.driver_id || user.id,
         passenger_id: booking.passenger_id
       });
 
       // 3. Send notification to passenger
-      await supabase.from("notifications").insert({
+      await backend.from("notifications").insert({
         user_id: booking.passenger_id,
         type: "booking_accepted",
         title: "Booking Accepted!",
@@ -259,9 +264,9 @@ export const Inbox: React.FC = () => {
     if (!user) return;
     setActionLoading(booking.id);
     try {
-      await supabase.from("ride_bookings").update({ status: "rejected" }).eq("id", booking.id);
+      await backend.from("ride_bookings").update({ status: "rejected" }).eq("id", booking.id);
 
-      await supabase.from("notifications").insert({
+      await backend.from("notifications").insert({
         user_id: booking.passenger_id,
         type: "booking_rejected",
         title: "Booking Rejected",
@@ -286,7 +291,7 @@ export const Inbox: React.FC = () => {
     setTimeout(scrollToBottom, 50);
 
     try {
-      const { data: booking } = await supabase
+      const { data: booking } = await backend
         .from("ride_bookings")
         .select("status")
         .eq("ride_id", convo.ride_id)
@@ -303,7 +308,7 @@ export const Inbox: React.FC = () => {
         .map((m) => m.id);
 
       if (unreadIds.length > 0) {
-        await supabase
+        await backend
           .from("messages")
           .update({ read_status: "read" })
           .in("id", unreadIds);
@@ -321,7 +326,7 @@ export const Inbox: React.FC = () => {
     if (!user || !activeConversation || !text.trim()) return;
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("messages")
         .insert({
           conversation_id: activeConversation.id,
@@ -429,28 +434,24 @@ export const Inbox: React.FC = () => {
     }
   }, [urlRideId, urlPassengerId, conversations]);
 
-  // ─── Realtime Subscriptions ───────────────────────────────────────
+  // ─── AWS Data Refresh ───────────────────────────────────────
 
   useEffect(() => {
     if (!user) return;
 
     // Subscribe to booking changes
-    const bookingSub = supabase
-      .channel("inbox_bookings_realtime")
+    const bookingSub = observeChanges("inbox_bookings_refresh")
       .on(
-        "postgres_changes",
         { event: "*", schema: "public", table: "ride_bookings" },
         () => {
           fetchBookingRequests();
         }
       )
-      .subscribe();
+      .start();
 
     // Subscribe to new messages
-    const messageSub = supabase
-      .channel("inbox_messages_realtime")
+    const messageSub = observeChanges("inbox_messages_refresh")
       .on(
-        "postgres_changes",
         {
           event: "*",
           schema: "public",
@@ -460,15 +461,15 @@ export const Inbox: React.FC = () => {
           const newMsg = payload.new as Message;
           
           if (payload.eventType === "INSERT") {
-            const belongsToMe = conversations.some((c) => c.id === newMsg.conversation_id);
+            const belongsToMe = conversationsRef.current.some((c) => c.id === newMsg.conversation_id);
             if (!belongsToMe) {
               fetchConversations();
               return;
             }
 
             if (newMsg.sender_id !== user.id) {
-              if (activeConversation && activeConversation.id === newMsg.conversation_id) {
-                await supabase
+              if (activeConversationRef.current && activeConversationRef.current.id === newMsg.conversation_id) {
+                await backend
                   .from("messages")
                   .update({ read_status: "read" })
                   .eq("id", newMsg.id);
@@ -496,7 +497,7 @@ export const Inbox: React.FC = () => {
               }
             }
           } else if (payload.eventType === "UPDATE") {
-            if (activeConversation && activeConversation.id === newMsg.conversation_id) {
+            if (activeConversationRef.current && activeConversationRef.current.id === newMsg.conversation_id) {
               setActiveConvoMessages((prev) =>
                 prev.map((m) => (m.id === newMsg.id ? { ...m, read_status: newMsg.read_status } : m))
               );
@@ -518,13 +519,11 @@ export const Inbox: React.FC = () => {
           }
         }
       )
-      .subscribe();
+      .start();
 
     // Subscribe to new conversations
-    const conversationSub = supabase
-      .channel("inbox_conversations_realtime")
+    const conversationSub = observeChanges("inbox_conversations_refresh")
       .on(
-        "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
@@ -537,14 +536,14 @@ export const Inbox: React.FC = () => {
           }
         }
       )
-      .subscribe();
+      .start();
 
     return () => {
-      supabase.removeChannel(bookingSub);
-      supabase.removeChannel(messageSub);
-      supabase.removeChannel(conversationSub);
+      bookingSub.stop();
+      messageSub.stop();
+      conversationSub.stop();
     };
-  }, [user, conversations, activeConversation]);
+  }, [user, fetchBookingRequests, fetchConversations]);
 
   // ─── Helpers ──────────────────────────────────────────────────────
 
