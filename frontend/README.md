@@ -18,13 +18,15 @@ npm run dev
 
 `.env.local` is ignored by Git. Never put AWS access keys or server credentials
 in a VITE variable. A missing connection setting shows a setup page instead of
-crashing to a blank screen. Localhost must be a trusted auth origin; the included
+crashing to a blank screen. Localhost must be a trusted auth origin; the repository-root
 `amplify.jsonc` allows ports 5173 on localhost and 127.0.0.1.
 
 ## Deploy the existing AWS app
 
 Use app `ridesync`, repository `vinaychauhannumber/RideSync`, branch `main`, and
-app root `frontend`. The config is for **Amplify Gen 3**, the console with Database,
+app root `frontend`. Keep `amplify.jsonc` and `migrations/` at the repository root, even though the
+frontend build root is `frontend`. The empty `deploy` block preserves the existing
+Amplify install/build/output settings. The config is for **Amplify Gen 3**, the console with Database,
 SQL Editor and API keys. It is not a Gen 2 `amplify.yml` configuration.
 
 - Install: `npm ci`
@@ -36,7 +38,7 @@ Amplify supplies `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` dur
 build. Vite exposes only those public values to the frontend. Do not hardcode the
 production key: previews must use their own branch key.
 
-A deployment applies `migrations/20270101180000_create_ridesync.sql` from the app
+A deployment applies `migrations/20270101180000_create_ridesync.sql` from the repository
 root before publishing the frontend. It creates 11 empty application tables,
 access policies and booking/tracking functions. It contains no demo accounts,
 seed data, imports, drops, or writes to the managed auth tables. It targets a
