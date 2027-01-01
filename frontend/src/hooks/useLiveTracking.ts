@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
+import { observeChanges } from "../lib/observeChanges";
 import { useAuth } from "../context/AuthContext";
 import { LiveLocation, TrackingSession } from "../types";
 
@@ -35,7 +36,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
   const fetchSession = async () => {
     if (!rideId) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("ride_tracking_sessions")
         .select("*")
         .eq("ride_id", rideId)
@@ -44,7 +45,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
       if (error) {
         if (error.code === "PGRST116") {
           // If no tracking session exists, initialize one
-          const { data: newSession, error: createError } = await supabase
+          const { data: newSession, error: createError } = await backend
             .from("ride_tracking_sessions")
             .insert({
               ride_id: rideId,
@@ -73,7 +74,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
   const fetchLocations = async () => {
     if (!rideId || !driverId) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("live_locations")
         .select("*")
         .eq("ride_id", rideId);
@@ -102,7 +103,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
     if (!user || !rideId) return;
     try {
       // Upsert into live_locations
-      const { error: locationError } = await supabase
+      const { error: locationError } = await backend
         .from("live_locations")
         .upsert(
           {
@@ -125,7 +126,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
         updateData.passenger_shared = true;
       }
 
-      await supabase
+      await backend
         .from("ride_tracking_sessions")
         .update(updateData)
         .eq("ride_id", rideId);
@@ -180,7 +181,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
       } else {
         updateData.passenger_shared = false;
       }
-      await supabase
+      await backend
         .from("ride_tracking_sessions")
         .update(updateData)
         .eq("ride_id", rideId);
@@ -192,21 +193,9 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
   const updateSessionStatus = async (status: TrackingSession["status"]) => {
     if (!rideId) return;
     try {
-      const { error } = await supabase
-        .from("ride_tracking_sessions")
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq("ride_id", rideId);
-
+      const { error } = await backend.rpc("set_tracking_status", { ride: rideId, new_status: status });
       if (error) throw error;
-      
-      // Also update ride table status if changing to active or completed
-      if (status === "active") {
-        await supabase.from("rides").update({ status: "active" }).eq("id", rideId);
-      } else if (status === "completed") {
-        await supabase.from("rides").update({ status: "completed" }).eq("id", rideId);
-        // Mark bookings for this ride as completed too
-        await supabase.from("ride_bookings").update({ status: "completed" }).eq("ride_id", rideId).eq("status", "active");
-      }
+      await fetchSession();
     } catch (err) {
       console.error("Error updating session status:", err);
     }
@@ -214,7 +203,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
 
   const setDriverArrived = async () => {
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from("ride_tracking_sessions")
         .update({ driver_arrived: true, status: "pickup" })
         .eq("ride_id", rideId);
@@ -226,7 +215,7 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
 
   const confirmPickup = async () => {
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from("ride_tracking_sessions")
         .update({ passenger_picked_up: true })
         .eq("ride_id", rideId);
@@ -242,10 +231,8 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
     fetchSession();
 
     // Subscribe to session changes
-    const sessionSub = supabase
-      .channel(`public:ride_tracking_sessions:ride_id=eq.${rideId}`)
+    const sessionSub = observeChanges(`public:ride_tracking_sessions:ride_id=eq.${rideId}`)
       .on(
-        "postgres_changes",
         {
           event: "UPDATE",
           schema: "public",
@@ -256,10 +243,10 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
           setSession(payload.new as TrackingSession);
         }
       )
-      .subscribe();
+      .start();
 
     return () => {
-      supabase.removeChannel(sessionSub);
+      sessionSub.stop();
     };
   }, [rideId]);
 
@@ -269,10 +256,8 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
     fetchLocations();
 
     // Subscribe to live locations changes
-    const locSub = supabase
-      .channel(`public:live_locations:ride_id=eq.${rideId}`)
+    const locSub = observeChanges(`public:live_locations:ride_id=eq.${rideId}`)
       .on(
-        "postgres_changes",
         {
           event: "*",
           schema: "public",
@@ -280,7 +265,14 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
           filter: `ride_id=eq.${rideId}`,
         },
         (payload) => {
-          const loc = payload.new as LiveLocation;
+          const loc = (payload.eventType === "DELETE" ? payload.old : payload.new) as LiveLocation;
+          if (payload.eventType === "DELETE") {
+            if (loc.user_id === driverId) setDriverLocation(null);
+            else setPassengerLocations(prev => {
+              const next = { ...prev }; delete next[loc.user_id]; return next;
+            });
+            return;
+          }
           if (loc) {
             if (loc.user_id === driverId) {
               setDriverLocation({ lat: loc.latitude, lng: loc.longitude });
@@ -293,10 +285,10 @@ export const useLiveTracking = (rideId: string, role: "driver" | "passenger", dr
           }
         }
       )
-      .subscribe();
+      .start();
 
     return () => {
-      supabase.removeChannel(locSub);
+      locSub.stop();
     };
   }, [rideId, driverId]);
 

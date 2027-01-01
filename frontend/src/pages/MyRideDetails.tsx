@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Ride, Booking } from "../types";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
@@ -173,7 +173,7 @@ export const MyRideDetails: React.FC = () => {
     if (!rideId) return;
     setLoading(true);
     try {
-      const { data: rideData, error: rideError } = await supabase
+      const { data: rideData, error: rideError } = await backend
         .from("rides")
         .select(`
           *,
@@ -193,7 +193,7 @@ export const MyRideDetails: React.FC = () => {
       setEditDropoff(rideData.drop_location);
 
       // Fetch Bookings & Passenger info
-      const { data: bookingsData, error: bookingsError } = await supabase
+      const { data: bookingsData, error: bookingsError } = await backend
         .from("ride_bookings")
         .select(`
           *,
@@ -234,7 +234,7 @@ export const MyRideDetails: React.FC = () => {
 
       const newAvailable = seats - bookedSeats;
 
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from("rides")
         .update({
           price_per_seat: price,
@@ -261,7 +261,7 @@ export const MyRideDetails: React.FC = () => {
   const handleUpdateBookingStatus = async (bookingId: string, status: "accepted" | "rejected", passengerId: string, seatsBooked: number) => {
     if (!ride) return;
     try {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from("ride_bookings")
         .update({ status })
         .eq("id", bookingId);
@@ -269,8 +269,8 @@ export const MyRideDetails: React.FC = () => {
       if (updateError) throw updateError;
  
       if (status === "accepted") {
-        // Create Supabase conversation record
-        await supabase
+        // Create AWS conversation record
+        await backend
           .from("conversations")
           .insert({
             ride_id: ride.id,

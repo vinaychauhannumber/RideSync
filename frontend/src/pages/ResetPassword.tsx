@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Input } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
@@ -10,37 +10,19 @@ export const ResetPassword: React.FC = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isResetting, setIsResetting] = useState(false); // true if they clicked the email link
+  const token = new URLSearchParams(window.location.search).get("token");
+  const isResetting = Boolean(token);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    // Check if we have an active recovery session (hash parameters will contain access_token)
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session && window.location.hash.includes("type=recovery")) {
-        setIsResetting(true);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setIsResetting(true);
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
 
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error: resetError } = await backend.auth.requestPasswordReset({ email,
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (resetError) throw resetError;
@@ -58,8 +40,9 @@ export const ResetPassword: React.FC = () => {
     setError("");
     setLoading(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: password,
+      const { error: updateError } = await backend.auth.resetPassword({
+        token: token!,
+        newPassword: password,
       });
       if (updateError) throw updateError;
       setSuccess(true);
@@ -123,7 +106,8 @@ export const ResetPassword: React.FC = () => {
                     type="password"
                     id="password"
                     required
-                    placeholder="Enter at least 6 characters"
+                    minLength={8}
+                    placeholder="Enter at least 8 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />

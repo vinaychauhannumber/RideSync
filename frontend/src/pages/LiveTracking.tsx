@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLiveTracking } from "../hooks/useLiveTracking";
 import { useNotifications } from "../hooks/useNotifications";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Ride, Profile } from "../types";
 import { MapComponent } from "../components/MapComponent";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
@@ -59,7 +59,7 @@ export const LiveTracking: React.FC = () => {
     if (!rideId || !user) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from("rides")
         .select(`
           *,
@@ -74,7 +74,7 @@ export const LiveTracking: React.FC = () => {
       // Fetch partner details
       if (data.driver_id === user.id) {
         // Find all accepted passengers for this ride
-        const { data: bookingData } = await supabase
+        const { data: bookingData } = await backend
           .from("ride_bookings")
           .select("passenger:profiles!ride_bookings_passenger_id_fkey(*)")
           .eq("ride_id", rideId)
@@ -163,7 +163,7 @@ export const LiveTracking: React.FC = () => {
         for (const p of passengerProfiles) {
           // 1. Get or create conversation
           let convId = null;
-          const { data: existingConv } = await supabase
+          const { data: existingConv } = await backend
             .from("conversations")
             .select("id")
             .eq("ride_id", rideId)
@@ -173,7 +173,7 @@ export const LiveTracking: React.FC = () => {
           if (existingConv) {
             convId = existingConv.id;
           } else {
-            const { data: newConv } = await supabase
+            const { data: newConv } = await backend
               .from("conversations")
               .insert({ ride_id: rideId, driver_id: user.id, passenger_id: p.id })
               .select("id")
@@ -183,7 +183,7 @@ export const LiveTracking: React.FC = () => {
 
           // 2. Insert message into inbox
           if (convId) {
-            await supabase.from("messages").insert({
+            await backend.from("messages").insert({
               conversation_id: convId,
               sender_id: user.id,
               message: msgText,
@@ -236,7 +236,7 @@ export const LiveTracking: React.FC = () => {
         comment: ratingComment.trim() || null,
       };
 
-      const { error } = await supabase.from("reviews").insert(reviewPayload);
+      const { error } = await backend.from("reviews").insert(reviewPayload);
       if (error) throw error;
 
       setRatingModalOpen(false);

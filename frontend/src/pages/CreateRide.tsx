@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Input } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
@@ -159,7 +159,7 @@ export const CreateRide: React.FC = () => {
 
     const fetchCloneRide = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await backend
           .from("rides")
           .select("*")
           .eq("id", cloneId)
@@ -334,8 +334,8 @@ export const CreateRide: React.FC = () => {
         }
       }
 
-      // Insert outbound ride into Supabase
-      const { data: outboundData, error: insertError } = await supabase
+      // Insert outbound ride into AWS
+      const { data: outboundData, error: insertError } = await backend
         .from("rides")
         .insert({
           driver_id: user.id,
@@ -368,14 +368,14 @@ export const CreateRide: React.FC = () => {
       if (insertError) throw insertError;
 
       // Initialize Outbound Tracking Session
-      await supabase.from("ride_tracking_sessions").insert({
+      await backend.from("ride_tracking_sessions").insert({
         ride_id: outboundData.id,
         status: "inactive",
       });
 
       // Insert return ride if requested
       if (hasReturnRide) {
-        const { data: returnData, error: returnError } = await supabase
+        const { data: returnData, error: returnError } = await backend
           .from("rides")
           .insert({
             driver_id: user.id,
@@ -408,7 +408,7 @@ export const CreateRide: React.FC = () => {
         if (returnError) throw returnError;
 
         // Initialize Return Tracking Session
-        await supabase.from("ride_tracking_sessions").insert({
+        await backend.from("ride_tracking_sessions").insert({
           ride_id: returnData.id,
           status: "inactive",
         });

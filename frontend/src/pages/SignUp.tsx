@@ -56,7 +56,7 @@ export const SignUp: React.FC = () => {
                 <CheckCircle className="mx-auto h-12 w-12 text-emerald-500" />
                 <h4 className="text-lg font-bold text-emerald-800">Registration Successful!</h4>
                 <p className="text-xs text-emerald-600 leading-relaxed">
-                  We sent a confirmation link to <span className="font-semibold">{email}</span>. Please verify your email, then return here to log in.
+                  Your account is ready. Log in with <span className="font-semibold">{email}</span> to continue. If email verification is enabled, check your inbox first.
                 </p>
                 <div className="pt-2">
                   <Link to="/login">
@@ -98,7 +98,8 @@ export const SignUp: React.FC = () => {
                   type="password"
                   id="password"
                   required
-                  placeholder="At least 6 characters"
+                  minLength={8}
+                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />

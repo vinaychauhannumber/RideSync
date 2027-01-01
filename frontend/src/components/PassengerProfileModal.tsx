@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Profile } from "../types";
 import { Avatar } from "./ui/Avatar";
 import { Badge } from "./ui/Badge";
@@ -45,7 +45,7 @@ export const PassengerProfileModal: React.FC<PassengerProfileModalProps> = ({
       setLoading(true);
       try {
         // Fetch profile
-        const { data: profileData, error: profileErr } = await supabase
+        const { data: profileData, error: profileErr } = await backend
           .from("profiles")
           .select("*")
           .eq("id", passengerId)
@@ -55,25 +55,25 @@ export const PassengerProfileModal: React.FC<PassengerProfileModalProps> = ({
         setProfile(profileData as Profile);
 
         // Fetch booking stats
-        const { count: totalBookings } = await supabase
+        const { count: totalBookings } = await backend
           .from("ride_bookings")
           .select("id", { count: "exact", head: true })
           .eq("passenger_id", passengerId);
 
-        const { count: completedBookings } = await supabase
+        const { count: completedBookings } = await backend
           .from("ride_bookings")
           .select("id", { count: "exact", head: true })
           .eq("passenger_id", passengerId)
           .eq("status", "completed");
 
-        const { count: cancelledBookings } = await supabase
+        const { count: cancelledBookings } = await backend
           .from("ride_bookings")
           .select("id", { count: "exact", head: true })
           .eq("passenger_id", passengerId)
           .eq("status", "cancelled");
 
         // Fetch reviews
-        const { data: reviews } = await supabase
+        const { data: reviews } = await backend
           .from("reviews")
           .select("rating")
           .eq("reviewee_id", passengerId);

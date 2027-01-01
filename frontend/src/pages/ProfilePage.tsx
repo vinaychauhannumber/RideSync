@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { supabase } from "../lib/supabase";
+import { backend } from "../lib/backend";
 import { Avatar } from "../components/ui/Avatar";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -250,62 +250,14 @@ export const ProfilePage: React.FC = () => {
 
   // DigiLocker Verification process simulator
   const startIdVerification = () => {
-    setIdVerifyOpen(true);
-    setIdVerifyStep("idle");
+    setErrorMessage("Identity verification is not available yet. Please contact support.");
   };
-
-  const handleSimulateIdUpload = () => {
-    setIdVerifyStep("uploading");
-    setTimeout(() => {
-      setIdVerifyStep("scanning");
-      setTimeout(async () => {
-        try {
-          await updateProfile({ is_id_verified: true });
-          setIdVerifyStep("completed");
-          setSuccessMessage("DigiLocker verification successful! Green badge unlocked.");
-        } catch (err) {
-          setIdVerifyStep("idle");
-          alert("Simulation error saving verify state");
-        }
-      }, 2500);
-    }, 1500);
-  };
-
-  // Phone SMS process simulator
   const startPhoneVerification = () => {
-    if (!phone) {
-      alert("Please update your phone number in Personal Details first!");
-      return;
-    }
-    setPhoneVerifyOpen(true);
-    setPhoneVerifyStep("idle");
+    setErrorMessage("Phone verification is not available yet. Please contact support.");
   };
-
-  const handleSendOtp = () => {
-    setPhoneVerifyStep("sending");
-    setTimeout(() => {
-      setPhoneVerifyStep("otp_challenge");
-      setOtpCode("");
-      setOtpError("");
-    }, 1200);
-  };
-
-  const handleVerifyOtp = async () => {
-    if (otpCode !== "123456" && otpCode !== "654321") {
-      setOtpError("Invalid code! Try '123456' for simulation.");
-      return;
-    }
-    setPhoneVerifyStep("sending"); // Loader
-    setTimeout(async () => {
-      try {
-        await updateProfile({ is_phone_verified: true });
-        setPhoneVerifyStep("completed");
-        setSuccessMessage("Phone number verified successfully!");
-      } catch (err) {
-        setPhoneVerifyStep("otp_challenge");
-      }
-    }, 1000);
-  };
+  const handleSimulateIdUpload = startIdVerification;
+  const handleSendOtp = startPhoneVerification;
+  const handleVerifyOtp = startPhoneVerification;
 
   // Address search mockup simulator
   const handleAddressSearch = () => {
