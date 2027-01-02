@@ -1,23 +1,59 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
 import { useInboxUnreadCount } from "../hooks/useInboxUnreadCount";
 import { Avatar } from "./ui/Avatar";
-import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
-import { Bell, Car, Search, LogOut, Menu, X, Settings, ShieldAlert, User, Check, XSquare, MessageSquare, ChevronRight, TrendingUp, Landmark, XCircle } from "lucide-react";
+import {
+  Bell,
+  Car,
+  Search,
+  LogOut,
+  Menu,
+  X,
+  Settings,
+  ShieldAlert,
+  User,
+  Check,
+  XSquare,
+  MessageSquare,
+  ChevronRight,
+  TrendingUp,
+  Landmark,
+  XCircle,
+} from "lucide-react";
 import { formatDate } from "../lib/utils";
 
 export const Navbar: React.FC = () => {
   const { user, profile, signOut } = useAuth();
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } =
+    useNotifications();
   const { unreadChatCount } = useInboxUnreadCount();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [yourRidesExpanded, setYourRidesExpanded] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setNotifDropdownOpen(false);
+    setProfileDropdownOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        setNotifDropdownOpen(false);
+        setProfileDropdownOpen(false);
+      }
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -39,25 +75,39 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-40 w-full border-b border-slate-100 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 justify-between items-center">
+    <nav
+      aria-label="Main navigation"
+      className="sticky top-0 z-40 w-full border-b border-slate-100 bg-white/95 backdrop-blur-md"
+    >
+      <div className="mx-auto max-w-[1264px] px-5 sm:px-8">
+        <div className="flex h-[72px] md:h-[76px] justify-between items-center">
           {/* Logo */}
           <div className="flex items-center">
-            <Link to="/" className="flex items-center space-x-2 text-blue-600 font-extrabold text-2xl tracking-tight">
-              <Car className="h-7 w-7 text-blue-600 animate-pulse" />
+            <Link
+              to="/"
+              className="flex items-center space-x-2.5 text-slate-800 font-bold text-[23px] tracking-[-0.05em]"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <Car className="h-5 w-5" />
+              </span>
               <span>RideSync</span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-6">
-            <Link to="/find-ride" className="flex items-center space-x-1.5 text-sm font-semibold text-slate-600 hover:text-blue-600 transition">
+          <div className="hidden md:flex items-center space-x-7">
+            <Link
+              to="/find-ride"
+              className="flex items-center space-x-1.5 text-sm font-semibold text-slate-600 hover:text-blue-600 transition"
+            >
               <Search className="h-4 w-4" />
               <span>Search Rides</span>
             </Link>
-            
-            <Link to={user ? "/create-ride" : "/login?redirect=/create-ride"} className="inline-flex items-center justify-center border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-5 py-1.5 rounded-full font-bold text-sm transition">
+
+            <Link
+              to={user ? "/create-ride" : "/login?redirect=/create-ride"}
+              className="inline-flex items-center justify-center border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2.5 rounded-xl font-semibold text-sm transition"
+            >
               Offer a ride
             </Link>
 
@@ -66,6 +116,8 @@ export const Navbar: React.FC = () => {
                 {/* Notifications Bell */}
                 <div className="relative">
                   <button
+                    aria-label="Notifications"
+                    aria-expanded={notifDropdownOpen}
                     onClick={() => {
                       setNotifDropdownOpen(!notifDropdownOpen);
                       setProfileDropdownOpen(false);
@@ -84,14 +136,19 @@ export const Navbar: React.FC = () => {
                   {notifDropdownOpen && (
                     <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-4 shadow-xl ring-1 ring-black/5 animate-scale-up">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                        <span className="text-xs font-bold text-slate-800">Notifications</span>
+                        <span className="text-xs font-bold text-slate-800">
+                          Notifications
+                        </span>
                         {unreadCount > 0 && (
-                          <button onClick={markAllAsRead} className="text-[10px] font-semibold text-blue-600 hover:underline">
+                          <button
+                            onClick={markAllAsRead}
+                            className="text-[10px] font-semibold text-blue-600 hover:underline"
+                          >
                             Mark all as read
                           </button>
                         )}
                       </div>
-                      
+
                       {notifications.length === 0 ? (
                         <div className="py-8 text-center text-xs text-slate-400">
                           No notifications yet
@@ -103,15 +160,25 @@ export const Navbar: React.FC = () => {
                               key={notif.id}
                               onClick={() => handleNotifClick(notif)}
                               className={`flex flex-col p-2.5 rounded-xl cursor-pointer hover:bg-slate-50 transition border-l-2 ${
-                                notif.is_read ? "border-transparent" : "border-blue-500 bg-blue-50/20"
+                                notif.is_read
+                                  ? "border-transparent"
+                                  : "border-blue-500 bg-blue-50/20"
                               }`}
                             >
                               <div className="flex items-start justify-between">
-                                <span className="text-xs font-bold text-slate-900">{notif.title}</span>
-                                {!notif.is_read && <span className="h-1.5 w-1.5 rounded-full bg-blue-500 mt-1" />}
+                                <span className="text-xs font-bold text-slate-900">
+                                  {notif.title}
+                                </span>
+                                {!notif.is_read && (
+                                  <span className="h-1.5 w-1.5 rounded-full bg-blue-500 mt-1" />
+                                )}
                               </div>
-                              <span className="text-[11px] text-slate-500 mt-0.5">{notif.content}</span>
-                              <span className="text-[9px] text-slate-400 mt-1">{formatDate(notif.created_at)}</span>
+                              <span className="text-[11px] text-slate-500 mt-0.5">
+                                {notif.content}
+                              </span>
+                              <span className="text-[9px] text-slate-400 mt-1">
+                                {formatDate(notif.created_at)}
+                              </span>
                             </div>
                           ))}
                           {notifications.length > 5 && (
@@ -138,6 +205,8 @@ export const Navbar: React.FC = () => {
                 {/* Profile Avatar Dropdown */}
                 <div className="relative">
                   <button
+                    aria-label="Account menu"
+                    aria-expanded={profileDropdownOpen}
                     onClick={() => {
                       setProfileDropdownOpen(!profileDropdownOpen);
                       setNotifDropdownOpen(false);
@@ -174,11 +243,15 @@ export const Navbar: React.FC = () => {
                           >
                             <div className="flex items-center space-x-3">
                               <Car className="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition" />
-                              <span className="text-sm font-semibold">Your rides</span>
+                              <span className="text-sm font-semibold">
+                                Your rides
+                              </span>
                             </div>
-                            <ChevronRight className={`h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition duration-200 ${yourRidesExpanded ? 'rotate-90' : ''}`} />
+                            <ChevronRight
+                              className={`h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition duration-200 ${yourRidesExpanded ? "rotate-90" : ""}`}
+                            />
                           </button>
-                          
+
                           {/* Submenu */}
                           {yourRidesExpanded && (
                             <div className="bg-slate-50 border-y border-slate-100 py-1.5 flex flex-col">
@@ -208,7 +281,12 @@ export const Navbar: React.FC = () => {
                         >
                           <div className="flex items-center space-x-3">
                             <MessageSquare className="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition" />
-                            <span className="text-sm font-semibold">Inbox {unreadChatCount > 0 ? `(${unreadChatCount})` : ""}</span>
+                            <span className="text-sm font-semibold">
+                              Inbox{" "}
+                              {unreadChatCount > 0
+                                ? `(${unreadChatCount})`
+                                : ""}
+                            </span>
                             {unreadChatCount > 0 && (
                               <span className="bg-red-500 text-white rounded-full text-[9px] font-bold px-2 py-0.5 ml-2">
                                 {unreadChatCount}
@@ -226,7 +304,9 @@ export const Navbar: React.FC = () => {
                         >
                           <div className="flex items-center space-x-3">
                             <User className="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition" />
-                            <span className="text-sm font-semibold">Profile</span>
+                            <span className="text-sm font-semibold">
+                              Profile
+                            </span>
                           </div>
                           <ChevronRight className="h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition" />
                         </Link>
@@ -239,7 +319,9 @@ export const Navbar: React.FC = () => {
                         >
                           <div className="flex items-center space-x-3">
                             <TrendingUp className="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition" />
-                            <span className="text-sm font-semibold">Transfers</span>
+                            <span className="text-sm font-semibold">
+                              Transfers
+                            </span>
                           </div>
                           <ChevronRight className="h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition" />
                         </Link>
@@ -252,7 +334,9 @@ export const Navbar: React.FC = () => {
                         >
                           <div className="flex items-center space-x-3">
                             <Landmark className="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition" />
-                            <span className="text-sm font-semibold">Payments & refunds</span>
+                            <span className="text-sm font-semibold">
+                              Payments & refunds
+                            </span>
                           </div>
                           <ChevronRight className="h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition" />
                         </Link>
@@ -265,7 +349,9 @@ export const Navbar: React.FC = () => {
                           >
                             <div className="flex items-center space-x-3">
                               <ShieldAlert className="h-5 w-5 text-red-400 group-hover:text-red-600 transition" />
-                              <span className="text-sm font-semibold">Admin Panel</span>
+                              <span className="text-sm font-semibold">
+                                Admin Panel
+                              </span>
                             </div>
                             <ChevronRight className="h-4.5 w-4.5 text-red-400 group-hover:text-red-600 transition" />
                           </Link>
@@ -281,7 +367,9 @@ export const Navbar: React.FC = () => {
                         >
                           <div className="flex items-center space-x-3">
                             <XCircle className="h-5 w-5 text-slate-400 group-hover:text-red-500 transition" />
-                            <span className="text-sm font-semibold">Log out</span>
+                            <span className="text-sm font-semibold">
+                              Log out
+                            </span>
                           </div>
                           <ChevronRight className="h-4.5 w-4.5 text-slate-400 group-hover:text-slate-600 transition" />
                         </button>
@@ -292,11 +380,17 @@ export const Navbar: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center space-x-3">
-                <Link to="/login">
-                  <Button variant="ghost" size="sm">Log In</Button>
+                <Link
+                  to="/login"
+                  className="px-2 py-3 text-sm font-semibold text-slate-600 hover:text-blue-600"
+                >
+                  Log In
                 </Link>
-                <Link to="/signup">
-                  <Button size="sm">Sign Up</Button>
+                <Link
+                  to="/signup"
+                  className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
+                >
+                  Sign Up
                 </Link>
               </div>
             )}
@@ -307,6 +401,7 @@ export const Navbar: React.FC = () => {
             {user && (
               <button
                 onClick={() => navigate("/dashboard")}
+                aria-label="Notifications"
                 className="relative rounded-full p-2 text-slate-500 mr-2"
               >
                 <Bell className="h-5 w-5" />
@@ -320,9 +415,18 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus:outline-none"
+              aria-label={
+                mobileMenuOpen ? "Close navigation" : "Open navigation"
+              }
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+              className="min-h-11 min-w-11 rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus:outline-none"
             >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {mobileMenuOpen ? (
+                <X className="h-6 w-6" />
+              ) : (
+                <Menu className="h-6 w-6" />
+              )}
             </button>
           </div>
         </div>
@@ -330,7 +434,10 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-100 bg-white p-4 space-y-3">
+        <div
+          id="mobile-navigation"
+          className="md:hidden max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-slate-100 bg-white p-5 space-y-3 shadow-lg shadow-slate-900/5"
+        >
           <Link
             to="/find-ride"
             onClick={() => setMobileMenuOpen(false)}
@@ -338,16 +445,16 @@ export const Navbar: React.FC = () => {
           >
             Search Rides
           </Link>
-          
-          {profile?.role === "driver" && (
+
+          {
             <Link
-              to="/create-ride"
+              to={user ? "/create-ride" : "/login?redirect=/create-ride"}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 text-base font-semibold text-slate-700 rounded-xl hover:bg-slate-50"
             >
-              Publish a Ride
+              Offer a ride
             </Link>
-          )}
+          }
 
           {user ? (
             <>
@@ -364,7 +471,9 @@ export const Navbar: React.FC = () => {
                   className="flex items-center justify-between w-full px-3 py-2 text-base font-semibold text-slate-700 rounded-xl hover:bg-slate-50 focus:outline-none"
                 >
                   <span>Your Rides</span>
-                  <ChevronRight className={`h-4.5 w-4.5 transition duration-200 ${yourRidesExpanded ? 'rotate-90' : ''}`} />
+                  <ChevronRight
+                    className={`h-4.5 w-4.5 transition duration-200 ${yourRidesExpanded ? "rotate-90" : ""}`}
+                  />
                 </button>
                 {yourRidesExpanded && (
                   <div className="pl-6 flex flex-col space-y-1 mt-1 mb-2">
@@ -390,7 +499,9 @@ export const Navbar: React.FC = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 text-base font-semibold text-slate-700 rounded-xl hover:bg-slate-50 flex items-center justify-between"
               >
-                <span>Inbox {unreadChatCount > 0 ? `(${unreadChatCount})` : ""}</span>
+                <span>
+                  Inbox {unreadChatCount > 0 ? `(${unreadChatCount})` : ""}
+                </span>
                 {unreadChatCount > 0 && (
                   <span className="bg-red-500 text-white rounded-full text-[9px] font-bold px-2 py-0.5">
                     {unreadChatCount}
@@ -404,7 +515,7 @@ export const Navbar: React.FC = () => {
               >
                 Profile Settings
               </Link>
-              
+
               {profile?.role === "admin" && (
                 <Link
                   to="/admin"
@@ -414,7 +525,7 @@ export const Navbar: React.FC = () => {
                   Admin Panel
                 </Link>
               )}
-              
+
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
@@ -428,11 +539,19 @@ export const Navbar: React.FC = () => {
             </>
           ) : (
             <div className="pt-2 border-t border-slate-100 flex flex-col space-y-2">
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="outline" className="w-full">Log In</Button>
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-700"
+              >
+                Log In
               </Link>
-              <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full">Sign Up</Button>
+              <Link
+                to="/signup"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white"
+              >
+                Sign Up
               </Link>
             </div>
           )}
