@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { backend } from "../lib/backend";
 import { Input } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/Card";
-import { Car, AlertCircle, CheckCircle } from "lucide-react";
+import { AuthLayout } from "../components/AuthLayout";
+import { AlertCircle, CheckCircle } from "lucide-react";
 
 export const ResetPassword: React.FC = () => {
   const navigate = useNavigate();
@@ -22,12 +22,15 @@ export const ResetPassword: React.FC = () => {
     setError("");
     setLoading(true);
     try {
-      const { error: resetError } = await backend.auth.requestPasswordReset({ email,
+      const { error: resetError } = await backend.auth.requestPasswordReset({
+        email,
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (resetError) throw resetError;
       setSuccess(true);
-      setMessage(`A password reset link has been sent to ${email}. Check your inbox!`);
+      setMessage(
+        `A password reset link has been sent to ${email}. Check your inbox!`,
+      );
     } catch (err: any) {
       setError(err.message || "Failed to send reset link");
     } finally {
@@ -46,7 +49,9 @@ export const ResetPassword: React.FC = () => {
       });
       if (updateError) throw updateError;
       setSuccess(true);
-      setMessage("Your password has been successfully updated! Redirecting to login...");
+      setMessage(
+        "Your password has been successfully updated! Redirecting to login...",
+      );
       setTimeout(() => {
         navigate("/login");
       }, 3000);
@@ -58,88 +63,65 @@ export const ResetPassword: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4 py-12 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link to="/" className="inline-flex items-center space-x-2 text-blue-600 font-extrabold text-3xl">
-            <Car className="h-8 w-8 text-blue-600" />
-            <span>RideSync</span>
-          </Link>
-          <h2 className="mt-6 text-2xl font-bold tracking-tight text-slate-900">
-            {isResetting ? "Set New Password" : "Reset Password"}
-          </h2>
+    <AuthLayout
+      title={isResetting ? "A fresh start." : "Let's get you back in."}
+      description={
+        isResetting
+          ? "Choose a new password to keep your journeys secure."
+          : "Enter your email and we'll send you a link to reset your password."
+      }
+    >
+      {success ? (
+        <div className="auth-success" role="status">
+          <CheckCircle size={36} />
+          <h2>You're all set.</h2>
+          <p>{message}</p>
+          {!isResetting && <Link to="/login">Back to Login</Link>}
         </div>
-
-        <Card className="border border-slate-100 shadow-xl bg-white rounded-3xl p-2">
-          <CardHeader>
-            <CardTitle>{isResetting ? "Update Credentials" : "Recovery Link"}</CardTitle>
-            <CardDescription>
-              {isResetting ? "Enter your new password below" : "Enter email to receive recovery instructions"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {success ? (
-              <div className="rounded-2xl bg-emerald-50 p-6 text-center border border-emerald-100 space-y-3">
-                <CheckCircle className="mx-auto h-12 w-12 text-emerald-500" />
-                <h4 className="text-lg font-bold text-emerald-800">Success</h4>
-                <p className="text-xs text-emerald-600 leading-relaxed">{message}</p>
-                {!isResetting && (
-                  <div className="pt-2">
-                    <Link to="/login">
-                      <Button variant="outline" className="w-full">Back to Login</Button>
-                    </Link>
-                  </div>
-                )}
+      ) : (
+        <>
+          <form
+            onSubmit={isResetting ? handleUpdatePassword : handleRequestReset}
+          >
+            {error && (
+              <div className="auth-alert" role="alert">
+                <AlertCircle size={16} />
+                <span>{error}</span>
               </div>
+            )}
+            {isResetting ? (
+              <Input
+                label="New Password"
+                type="password"
+                id="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             ) : (
-              <form onSubmit={isResetting ? handleUpdatePassword : handleRequestReset} className="space-y-4">
-                {error && (
-                  <div className="flex items-center gap-2.5 rounded-xl bg-red-50 p-4 text-xs font-semibold text-red-700 border border-red-100">
-                    <AlertCircle className="h-4.5 w-4.5 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                {isResetting ? (
-                  <Input
-                    label="New Password"
-                    type="password"
-                    id="password"
-                    required
-                    minLength={8}
-                    placeholder="Enter at least 8 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                ) : (
-                  <Input
-                    label="Email Address"
-                    type="email"
-                    id="email"
-                    required
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                )}
-
-                <Button type="submit" className="w-full py-3" loading={loading}>
-                  {isResetting ? "Update Password" : "Send Reset Link"}
-                </Button>
-              </form>
+              <Input
+                label="Email Address"
+                type="email"
+                id="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             )}
-
-            {!success && (
-              <div className="mt-6 text-center text-xs text-slate-500">
-                Remember your password?{" "}
-                <Link to="/login" className="font-bold text-blue-600 hover:underline">
-                  Log in
-                </Link>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            <Button type="submit" className="w-full" loading={loading}>
+              {isResetting ? "Update Password" : "Send Reset Link"}
+            </Button>
+          </form>
+          <p className="auth-footer">
+            Remember your password? <Link to="/login">Log in</Link>
+          </p>
+        </>
+      )}
+    </AuthLayout>
   );
 };
